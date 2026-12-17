@@ -278,18 +278,20 @@ describe('Telegram acknowledgement reaction lifecycle', () => {
       }
     })
     await bridge2.drainReplies(BOT_ID)
-    const sendIdx = fake.recordedCalls.findIndex(
-      (c) => c.method === 'sendMessage' && String(c.body.text ?? '').includes('Ready to ship.')
-    )
-    const clearIdx = fake.recordedCalls.findIndex(
-      (c) =>
-        c.method === 'setMessageReaction' &&
-        c.body.message_id === 24 &&
-        Array.isArray(c.body.reaction) &&
-        c.body.reaction.length === 0
-    )
-    expect(sendIdx).toBeGreaterThan(-1)
-    expect(clearIdx).toBeGreaterThan(sendIdx)
+    await vi.waitFor(() => {
+      const sendIdx = fake.recordedCalls.findIndex(
+        (c) => c.method === 'sendMessage' && String(c.body.text ?? '').includes('Ready to ship.')
+      )
+      const clearIdx = fake.recordedCalls.findIndex(
+        (c) =>
+          c.method === 'setMessageReaction' &&
+          c.body.message_id === 24 &&
+          Array.isArray(c.body.reaction) &&
+          c.body.reaction.length === 0
+      )
+      expect(sendIdx).toBeGreaterThan(-1)
+      expect(clearIdx).toBeGreaterThan(sendIdx)
+    })
 
     // 5. Turn failure with reaction-clear error swallows and logs once without blocking ack.
     warn.mockClear()
@@ -325,10 +327,12 @@ describe('Telegram acknowledgement reaction lifecycle', () => {
     })
     await bridge2.drainReplies(BOT_ID)
     expect(sentRows.some((r) => r.deliveryId === `tg:${BOT_ID}:500001:25`)).toBe(true)
-    const clearWarns = warn.mock.calls.filter(
-      (call) => typeof call[0] === 'string' && call[0].includes('failed to clear acknowledgement')
-    )
-    expect(clearWarns).toHaveLength(1)
+    await vi.waitFor(() => {
+      const clearWarns = warn.mock.calls.filter(
+        (call) => typeof call[0] === 'string' && call[0].includes('failed to clear acknowledgement')
+      )
+      expect(clearWarns).toHaveLength(1)
+    })
     bridge2.stopWatching()
   })
 
@@ -433,7 +437,7 @@ describe('Telegram acknowledgement reaction lifecycle', () => {
       }
     })
     await bridge.drainReplies(BOT_ID)
-    expect(clearCalls()).toHaveLength(1)
+    await vi.waitFor(() => expect(clearCalls()).toHaveLength(1))
     bridge.stopWatching()
   })
 
@@ -567,7 +571,7 @@ describe('Telegram acknowledgement reaction lifecycle', () => {
       )
     ).toBe(true)
     expect(fake.recordedCalls.filter((c) => c.method === 'deleteMessage')).toHaveLength(1)
-    expect(clearCalls(41)).toHaveLength(1)
+    await vi.waitFor(() => expect(clearCalls(41)).toHaveLength(1))
     const typingAfterAnswer = typingCount()
     await vi.advanceTimersByTimeAsync(15_000)
     expect(typingCount()).toBe(typingAfterAnswer)

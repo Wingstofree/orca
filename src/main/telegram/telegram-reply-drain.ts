@@ -191,7 +191,9 @@ async function drainAnswer(
     progress.slot ??= slot
     fresh.forEach((r) => progress.rows.add(r.deliveryId))
   }
-  const clearAcks = () => p.clearAckReactions?.(group.map((r) => r.deliveryId))
+  const clearAcks = () => {
+    void p.clearAckReactions?.(group.map((r) => r.deliveryId))?.catch(() => undefined)
+  }
   const ack = () =>
     p.journal.sent(group.map((r) => ({ account: r.account, deliveryId: r.deliveryId })))
   try {
@@ -224,8 +226,8 @@ async function drainAnswer(
       })
     }
     progress.posted = true
-    await clearAcks()
     await ack()
+    clearAcks()
     return 'done'
   } catch (error) {
     console.warn('[telegram-bridge] reply delivery failed', error)
@@ -235,8 +237,8 @@ async function drainAnswer(
       return 'next'
     }
     if (isPermanentSendFailure(error)) {
-      await clearAcks()
       await ack().catch(() => p.onRetryAfter?.(15_000))
+      clearAcks()
       return 'next'
     }
     if (error instanceof TelegramApiError && error.kind === 'rate_limit') {

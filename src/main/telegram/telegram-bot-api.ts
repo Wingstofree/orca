@@ -31,6 +31,7 @@ export {
 export const TELEGRAM_MAX_OUTBOUND_PHOTO_BYTES = 10 * 1024 * 1024
 export const TELEGRAM_MAX_OUTBOUND_DOCUMENT_BYTES = 50 * 1024 * 1024
 export const TELEGRAM_SET_MY_SETTINGS_TIMEOUT_MS = 5_000
+export const TELEGRAM_CLEAR_REACTION_TIMEOUT_MS = 5_000
 
 export type TelegramParseMode = 'HTML'
 
@@ -233,12 +234,14 @@ export class TelegramBotApiClient {
     messageId: number
     emoji?: string
     signal?: AbortSignal
+    timeoutMs?: number
   }): Promise<boolean> {
     const reaction = params.emoji ? [{ type: 'emoji', emoji: params.emoji }] : []
     return this.transport.callJson(
       'setMessageReaction',
       { chat_id: params.chatId, message_id: params.messageId, reaction },
-      params.signal
+      params.signal,
+      params.timeoutMs ?? (params.emoji ? undefined : TELEGRAM_CLEAR_REACTION_TIMEOUT_MS)
     )
   }
 
