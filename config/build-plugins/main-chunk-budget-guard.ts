@@ -1,7 +1,10 @@
 import type { Plugin, Rollup } from 'vite'
 import { assertAgentSessionChunkIsolated } from './main-chunk-agent-session-guard'
 import { assertIntegrationsChunkIsolated } from './main-chunk-integrations-guard'
-import { assertBrowserHubOutOfPreWhenReady } from './main-chunk-browser-startup-guard'
+import {
+  assertBrowserHubInLazyBrowserChunk,
+  assertBrowserHubOutOfPreWhenReady
+} from './main-chunk-browser-startup-guard'
 import {
   assertDeferredPluginAndBackendReadyIsolation,
   collectChunkClosure
@@ -221,6 +224,7 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
       )
       assertAgentSessionChunkIsolated(allMainChunks, byFileName)
       assertIntegrationsChunkIsolated(allMainChunks, byFileName)
+      assertBrowserHubInLazyBrowserChunk(allMainChunks)
 
       const backendEntry = entryByName.get('backend-entry')
       if (backendEntry) {
